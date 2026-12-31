@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>発掘帖 — 地層を掘って化石を集める帖</title>
+<meta name="description" content="地層のマスを掘り、周りの数字を手がかりに化石の形を読み当てて掘り出す発掘帖。河原・崖・砂漠の3つの現場、化石18種の標本棚、位6段階。">
+<meta name="theme-color" content="#f2e7d3">
+<meta name="color-scheme" content="light">
+<style>
+:root{
+  --paper:#f2e7d3; --surface:#fbf5e8; --surface2:#efe0c6;
+  --ink:#33241a; --muted:#6d5744; --line:#d8c3a3;
+  --ochre:#a85f22; --ochre-deep:#7e4514; --rust:#9c3d24;
+  --bone:#fff8ea; --sage:#5f6f45;
+  --shadow:0 1px 2px rgba(84,55,25,.14),0 10px 28px rgba(84,55,25,.16);
+  --r-s:8px; --r-m:12px; --r-l:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
+  line-height:1.65;touch-action:manipulation}
+.serif{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 16px 72px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--bone);
+  padding:14px 20px;min-height:48px;border-radius:0 0 var(--r-m) 0;z-index:20}
+.skip:focus{left:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--rust);outline-offset:2px;border-radius:4px}
+
+/* 地層の帯がこの帖の顔 */
+header{border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;box-shadow:var(--shadow);background:var(--surface)}
+.strata{height:54px;display:flex;flex-direction:column}
+.strata i{flex:1;display:block}
+.strata i:nth-child(1){background:#c99b5f}.strata i:nth-child(2){background:#b07a3e}
+.strata i:nth-child(3){background:#8a5a2b}.strata i:nth-child(4){background:#6b4423}
+.strata i:nth-child(5){background:#4e3018}
+.head-in{padding:18px 22px 20px}
+h1{margin:0;font-size:clamp(1.9rem,5vw,2.6rem);letter-spacing:.14em;font-weight:700}
+h1 .en{display:block;font-size:.72rem;letter-spacing:.34em;color:var(--muted);margin-top:4px;font-weight:400}
+.lede{margin:10px 0 0;max-width:44em;color:var(--muted)}
+.rankbar{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:.95rem}
+.rankbar b{font-variant-numeric:tabular-nums}
+.rankbar .rank{color:var(--ochre-deep);font-weight:700}
+
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);
+  box-shadow:var(--shadow);padding:18px}
+h2{margin:0 0 6px;font-size:1.12rem;letter-spacing:.08em}
+.sub{margin:0 0 14px;color:var(--muted);font-size:.92rem}
+
+.sites{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.site{min-height:56px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-m);
+  background:var(--surface2);color:var(--ink);text-align:left}
+.site .nm{font-weight:700;display:block}
+.site .cd{font-size:.8rem;color:var(--muted);display:block}
+.site[aria-pressed="true"]{background:var(--ochre);border-color:var(--ochre-deep);color:var(--bone)}
+.site[aria-pressed="true"] .cd{color:#f3ddba}
+.site:disabled{opacity:.55;cursor:not-allowed}
+
+.hud{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.hud b{font-size:1.15rem}
+.msg{min-height:1.7em;margin:0 0 10px;font-weight:700;color:var(--ochre-deep)}
+
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.cell{aspect-ratio:1;min-height:48px;border:1px solid rgba(84,55,25,.35);border-radius:6px;
+  padding:0;font-size:1.05rem;font-weight:700;color:var(--ink);position:relative;
+  transition:transform .08s ease-out,opacity .15s ease-out}
+.cell:not(:disabled):hover{transform:translateY(-1px)}
+.cell:disabled{cursor:default}
+/* 行ごとに地層の色が深くなる */
+.cell[data-row="0"]{background:#dcbd8a}.cell[data-row="1"]{background:#d0a96e}
+.cell[data-row="2"]{background:#c19357}.cell[data-row="3"]{background:#ad7d43}
+.cell[data-row="4"]{background:#96682f}.cell[data-row="5"]{background:#7d5525}
+.cell.dug-rock{background:#e9dcc2;color:var(--muted);box-shadow:inset 0 2px 6px rgba(84,55,25,.25)}
+.cell.dug-bone{background:var(--bone);color:var(--rust);box-shadow:inset 0 0 0 2px var(--ochre)}
+.cell.done{background:#f6e3bd;color:var(--ochre-deep);box-shadow:inset 0 0 0 2px var(--sage)}
+.cell.peeked{outline:3px dashed var(--rust);outline-offset:-5px}
+.cell .hint{font-size:.95rem;font-variant-numeric:tabular-nums}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{min-height:48px;padding:10px 18px;border-radius:var(--r-m);border:1px solid var(--ochre-deep);
+  background:var(--ochre);color:var(--bone);font-weight:700}
+.btn.ghost{background:transparent;color:var(--ochre-deep)}
+.btn[aria-pressed="true"]{background:var(--rust);border-color:var(--rust)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.legend{margin:12px 0 0;font-size:.88rem;color:var(--muted)}
+
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.spec{border:1px solid var(--line);border-radius:var(--r-m);padding:10px;background:var(--surface2);min-height:96px}
+.spec .glyph{font-size:1.5rem;line-height:1.2}
+.spec .nm{font-weight:700}
+.spec .meta{font-size:.8rem;color:var(--muted)}
+.spec.unknown{opacity:.62}
+.spec .stars{color:var(--ochre);letter-spacing:.1em}
+.stats{margin:14px 0 0;font-size:.92rem;color:var(--muted);font-variant-numeric:tabular-nums}
+footer{margin-top:20px;color:var(--muted);font-size:.9rem;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+footer a{color:var(--ochre-deep)}
+.danger{margin-left:auto;min-height:48px;padding:8px 14px;border:1px solid var(--line);
+  border-radius:var(--r-m);background:transparent;color:var(--muted)}
+.danger.armed{border-color:var(--rust);color:var(--rust);font-weight:700}
+@media(max-width:480px){.cell{min-height:40px;font-size:.95rem}.sites{grid-template-columns:1fr 1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.cell{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#dig">発掘盤へ跳ぶ</a>
+<div class="wrap">
+<header>
+  <div class="strata" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="head-in">
+    <h1 class="serif">発掘帖<span class="en">HAKKUTSU-CHO — DIGGING THE STRATA</span></h1>
+    <p class="lede">地層のマスを掘ると、空いた岩には「周り8マスに化石が何マスあるか」の数字が出ます。
+    数字を読み合わせて化石の形を当て、掘り切れば標本棚へ。掘れる回数は現場ごとに決まっているので、闇雲に掘ると届きません。</p>
+    <div class="rankbar" id="rankbar" aria-live="polite"></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-labelledby="digTitle">
+    <h2 id="digTitle" class="serif">発掘盤</h2>
+    <p class="sub">現場を選んでマスを掘ります。化石は2〜4マスの形で眠っています。</p>
+    <div class="sites" id="sites" role="group" aria-label="発掘現場"></div>
+    <div class="hud" id="hud"></div>
+    <p class="msg" id="msg" role="status"></p>
+    <div class="grid" id="dig" role="group" aria-label="地層のマス"></div>
+    <div class="tools">
+      <button class="btn ghost" id="probeBtn" type="button" aria-pressed="false"></button>
+      <button class="btn" id="newBtn" type="button">新しい地層を掘る</button>
+    </div>
+    <p class="legend">数字＝そのマスの周り8マスにある化石のマス数。骨の印＝化石の一部。緑の枠＝掘り切った化石。
+    キーボードは Tab で移動、Enter で掘る、矢印キーで隣のマスへ。</p>
+  </section>
+
+  <section class="panel" aria-labelledby="shelfTitle">
+    <h2 id="shelfTitle" class="serif">標本棚</h2>
+    <p class="sub" id="shelfSub"></p>
+    <div class="shelf" id="shelf"></div>
+    <p class="stats" id="stats"></p>
+  </section>
+</main>
+
+<footer>
+  <span>Museの工房の作品です。</span>
+  <a href="https://studysaltmuse.github.io/">工房ハブへ戻る</a>
+  <button class="danger" id="resetBtn" type="button">記録を消す</button>
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ===== 純粋ロジック（Node検証対象） ===== */
+const COLS=8, ROWS=6, PER_SITE=4;
+const SITES=[
+  {id:"kawara", name:"河原の露頭", digs:18, unlock:0,  note:"掘れる18回"},
+  {id:"gake",   name:"崖の地層",   digs:16, unlock:6,  note:"標本6点で解放・16回"},
+  {id:"sabaku", name:"砂漠の台地", digs:15, unlock:16, note:"標本16点で解放・15回"},
+];
+/* 形は [dx,dy] の相対座標。size はマス数 */
+const SHAPES={
+  domino:[[0,0],[1,0]],
+  triLine:[[0,0],[1,0],[2,0]],
+  triL:[[0,0],[1,0],[0,1]],
+  quadLine:[[0,0],[1,0],[2,0],[3,0]],
+  quadL:[[0,0],[1,0],[2,0],[0,1]],
+  quadT:[[0,0],[1,0],[2,0],[1,1]],
+  quadS:[[1,0],[2,0],[0,1],[1,1]],
+};
+const FOSSILS=[
+  {id:"nimaigai", site:"kawara", name:"二枚貝",   glyph:"🐚", shape:"domino",   stars:1, note:"浅い海の底に棲んでいた"},
+  {id:"konoha",   site:"kawara", name:"木の葉",   glyph:"🍃", shape:"triLine",  stars:1, note:"葉脈まで残る保存の良さ"},
+  {id:"sakana",   site:"kawara", name:"小魚",     glyph:"🐟", shape:"triL",     stars:2, note:"群れのまま埋まったらしい"},
+  {id:"makigai",  site:"kawara", name:"巻貝",     glyph:"🌀", shape:"triL",     stars:2, note:"渦の巻き方で種類が分かる"},
+  {id:"honehen",  site:"kawara", name:"獣の骨片", glyph:"🦴", shape:"quadLine", stars:2, note:"川に流されて丸くなった"},
+  {id:"hane",     site:"kawara", name:"羽根",     glyph:"🪶", shape:"quadL",    stars:3, note:"羽毛の化石はめったに残らない"},
+  {id:"san-youchu",site:"gake",  name:"三葉虫",   glyph:"🦐", shape:"triL",     stars:2, note:"古生代の海の主役"},
+  {id:"ammonite", site:"gake",   name:"アンモナイト",glyph:"🐌",shape:"quadT",   stars:3, note:"殻の中は部屋に分かれている"},
+  {id:"umiyuri",  site:"gake",   name:"ウミユリ", glyph:"🌿", shape:"triLine",  stars:2, note:"ユリではなく棘皮動物の仲間"},
+  {id:"sango",    site:"gake",   name:"サンゴ",   glyph:"🪸", shape:"quadS",    stars:2, note:"温かい海があった証拠"},
+  {id:"kyoryu-ha",site:"gake",   name:"恐竜の歯", glyph:"🦷", shape:"domino",   stars:3, note:"生え替わるのでよく見つかる"},
+  {id:"yokuryu",  site:"gake",   name:"翼竜の骨", glyph:"🪽", shape:"quadLine", stars:3, note:"中空で軽く、壊れやすい"},
+  {id:"tamago",   site:"sabaku", name:"恐竜の卵", glyph:"🥚", shape:"triL",     stars:3, note:"巣の形でまとまって出る"},
+  {id:"zukotsu",  site:"sabaku", name:"頭骨",     glyph:"💀", shape:"quadT",    stars:3, note:"眼窩の位置で肉食か分かる"},
+  {id:"tsume",    site:"sabaku", name:"鉤爪",     glyph:"🦖", shape:"domino",   stars:2, note:"獲物を裂くための刃"},
+  {id:"sebune",   site:"sabaku", name:"背骨",     glyph:"🦕", shape:"quadLine", stars:2, note:"椎骨が連なって残った"},
+  {id:"tsuno",    site:"sabaku", name:"角",       glyph:"🦏", shape:"triLine",  stars:2, note:"飾りと武器を兼ねていた"},
+  {id:"ashiato",  site:"sabaku", name:"足跡",     glyph:"🐾", shape:"quadL",    stars:3, note:"歩幅から速さが推定できる"},
+];
+const RANKS=[
+  {min:0,name:"見習い掘り手"},{min:4,name:"河原の掘り手"},{min:10,name:"地層読み"},
+  {min:18,name:"標本集め"},{min:28,name:"発掘隊長"},{min:40,name:"地層の主"},
+];
+const PROBE_UNLOCK=8, PROBE_USES=3;
+const fossilById=id=>FOSSILS.find(f=>f.id===id)||null;
+const siteById=id=>SITES.find(s=>s.id===id)||SITES[0];
+const rankFor=n=>{let r=RANKS[0];for(const x of RANKS)if(n>=x.min)r=x;return r;};
+const idx=(x,y)=>y*COLS+x;
+const inGrid=(x,y)=>x>=0&&x<COLS&&y>=0&&y<ROWS;
+
+function rotate(shape,times){
+  let pts=shape.map(p=>[p[0],p[1]]);
+  for(let i=0;i<times;i++) pts=pts.map(p=>[-p[1],p[0]]);
+  const mx=Math.min(...pts.map(p=>p[0])), my=Math.min(...pts.map(p=>p[1]));
+  return pts.map(p=>[p[0]-mx,p[1]-my]);
+}
+/* 現場の化石プールから PER_SITE 種を選び、重ならず（できれば隣接もせず）置く */
+function placeFossils(siteId,rng){
+  rng=rng||Math.random;
+  const pool=FOSSILS.filter(f=>f.site===siteId).slice();
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const chosen=pool.slice(0,PER_SITE);
+  for(const gap of [true,false]){
+    const occupied=new Set(); const placed=[]; let ok=true;
+    for(const f of chosen){
+      let done=false;
+      for(let t=0;t<300&&!done;t++){
+        const pts=rotate(SHAPES[f.shape],Math.floor(rng()*4));
+        const w=Math.max(...pts.map(p=>p[0]))+1, h=Math.max(...pts.map(p=>p[1]))+1;
+        const ox=Math.floor(rng()*(COLS-w+1)), oy=Math.floor(rng()*(ROWS-h+1));
+        const cells=pts.map(p=>idx(ox+p[0],oy+p[1]));
+        const clash=cells.some(c=>{
+          if(occupied.has(c))return true;
+          if(!gap)return false;
+          const cx=c%COLS, cy=(c/COLS)|0;
+          for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)
+            if(inGrid(cx+dx,cy+dy)&&occupied.has(idx(cx+dx,cy+dy)))return true;
+          return false;
+        });
+        if(clash)continue;
+        cells.forEach(c=>occupied.add(c));
+        placed.push({fossilId:f.id,cells});
+        done=true;
+      }
+      if(!done){ok=false;break;}
+    }
+    if(ok)return placed;
+  }
+  return null; /* まず起きない。呼び出し側で引き直す */
+}
+function newSession(siteId,rng){
+  let placed=null;
+  for(let i=0;i<50&&!placed;i++)placed=placeFossils(siteId,rng);
+  return {site:siteId,placed:placed||[],dug:[],peeked:[],probesLeft:PROBE_USES,finished:false};
+}
+const cellOwner=(session,c)=>session.placed.findIndex(p=>p.cells.includes(c));
+function neighborCount(session,c){
+  const cx=c%COLS, cy=(c/COLS)|0; let n=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dy)continue;
+    if(inGrid(cx+dx,cy+dy)&&cellOwner(session,idx(cx+dx,cy+dy))>=0)n++;
+  }
+  return n;
+}
+const dugSet=s=>new Set(s.dug);
+const foundCount=s=>{const d=dugSet(s);return s.placed.filter(p=>p.cells.every(c=>d.has(c))).length;};
+const digsLeft=s=>siteById(s.site).digs-s.dug.length;
+const sessionScore=s=>{
+  const d=dugSet(s); let pts=0;
+  for(const p of s.placed)if(p.cells.every(c=>d.has(c)))pts+=fossilById(p.fossilId).stars*10;
+  if(foundCount(s)===s.placed.length&&s.placed.length)pts+=digsLeft(s)*2;
+  return pts;
+};
+const isFinished=s=>s.finished||digsLeft(s)<=0||(s.placed.length>0&&foundCount(s)===s.placed.length);
+
+/* 保存データの型検証 */
+const clampInt=(v,lo,hi)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,Math.trunc(v))):lo;
+function sanitizeState(raw){
+  const st={collection:{},totalFound:0,sessions:0,totalDigs:0,best:{},session:null};
+  if(!raw||typeof raw!=="object")return st;
+  if(raw.collection&&typeof raw.collection==="object")
+    for(const f of FOSSILS){
+      const v=raw.collection[f.id];
+      if(Number.isFinite(v)&&v>0)st.collection[f.id]=clampInt(v,1,9999);
+    }
+  st.totalFound=Object.values(st.collection).reduce((a,b)=>a+b,0);
+  st.sessions=clampInt(raw.sessions,0,99999);
+  st.totalDigs=clampInt(raw.totalDigs,0,999999);
+  if(raw.best&&typeof raw.best==="object")
+    for(const s of SITES)if(Number.isFinite(raw.best[s.id]))st.best[s.id]=clampInt(raw.best[s.id],0,9999);
+  const s=raw.session;
+  if(s&&typeof s==="object"&&SITES.some(x=>x.id===s.site)&&Array.isArray(s.placed)){
+    const placed=[]; const used=new Set(); let valid=true;
+    for(const p of s.placed){
+      const f=p&&fossilById(p.fossilId);
+      if(!f||f.site!==s.site||!Array.isArray(p.cells)||p.cells.length!==SHAPES[f.shape].length){valid=false;break;}
+      const cells=p.cells.map(c=>clampInt(c,-1,COLS*ROWS-1));
+      if(cells.some(c=>c<0||used.has(c))||new Set(cells).size!==cells.length){valid=false;break;}
+      cells.forEach(c=>used.add(c));
+      placed.push({fossilId:f.id,cells});
+    }
+    if(valid&&placed.length===PER_SITE){
+      const dug=Array.isArray(s.dug)?[...new Set(s.dug.filter(c=>Number.isInteger(c)&&c>=0&&c<COLS*ROWS))]:[];
+      const peeked=Array.isArray(s.peeked)?[...new Set(s.peeked.filter(c=>Number.isInteger(c)&&c>=0&&c<COLS*ROWS))]:[];
+      st.session={site:s.site,placed,dug:dug.slice(0,siteById(s.site).digs),
+        peeked,probesLeft:clampInt(s.probesLeft,0,PROBE_USES),finished:!!s.finished};
+    }
+  }
+  return st;
+}
+
+/* ===== 画面 ===== */
+if(typeof document!=="undefined"){
+const KEY="hakkutsu-cho-v1";
+const $=id=>document.getElementById(id);
+let state;
+try{state=sanitizeState(JSON.parse(localStorage.getItem(KEY)||"null"));}
+catch(e){state=sanitizeState(null);}
+if(!state.session||isFinished(state.session))state.session=newSession("kawara");
+let probeMode=false, resetArmed=false;
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));}
+  catch(e){$("msg").textContent="保存できませんでした。ブラウザの空き容量を確認してください。";}
+}
+const totalFound=()=>Object.values(state.collection).reduce((a,b)=>a+b,0);
+
+function render(){
+  const s=state.session, total=totalFound();
+  $("rankbar").innerHTML=
+    `<span>位 <span class="rank">${rankFor(total).name}</span></span>`+
+    `<span>標本 <b>${total}</b> 点</span>`+
+    `<span>集めた種類 <b>${Object.keys(state.collection).length}</b> / ${FOSSILS.length} 種</span>`+
+    `<span>発掘 <b>${state.sessions}</b> 回</span>`;
+  $("sites").innerHTML=SITES.map(site=>{
+    const locked=total<site.unlock;
+    return `<button class="site" type="button" data-site="${site.id}" aria-pressed="${s.site===site.id}" ${locked?"disabled":""}>`+
+      `<span class="nm">${site.name}</span><span class="cd">${locked?`標本${site.unlock}点で解放`:site.note+(state.best[site.id]!=null?`・自己ベスト ${state.best[site.id]}点`:"")}</span></button>`;
+  }).join("");
+  const fin=isFinished(s);
+  $("hud").innerHTML=
+    `<span>掘れる残り <b>${digsLeft(s)}</b> 回</span>`+
+    `<span>掘り出した化石 <b>${foundCount(s)}</b> / ${s.placed.length}</span>`+
+    `<span>得点 <b>${sessionScore(s)}</b></span>`;
+  const dug=dugSet(s), peeked=new Set(s.peeked);
+  let html="";
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const c=idx(x,y), owner=cellOwner(s,c);
+    let cls="cell", label=`${x+1}列${y+1}行目を掘る`, inner="";
+    if(dug.has(c)){
+      if(owner>=0){
+        const p=s.placed[owner], complete=p.cells.every(cc=>dug.has(cc));
+        cls+=complete?" done":" dug-bone";
+        inner=complete?fossilById(p.fossilId).glyph:"🦴";
+        label=complete?`${fossilById(p.fossilId).name}を掘り出した`:"化石の一部";
+      }else{
+        cls+=" dug-rock";
+        const n=neighborCount(s,c);
+        inner=n?`<span class="hint">${n}</span>`:"・";
+        label=`岩。周りの化石は${n}マス`;
+      }
+    }else if(peeked.has(c)){
+      cls+=" peeked";
+      inner=owner>=0?"🦴":"・";
+      label=owner>=0?"探針: 化石がありそう":"探針: 岩らしい";
+    }
+    html+=`<button class="${cls}" type="button" data-cell="${c}" data-row="${y}" aria-label="${label}" ${dug.has(c)||fin?"disabled":""}>${inner}</button>`;
+  }
+  $("dig").innerHTML=html;
+  const probeUnlocked=total>=PROBE_UNLOCK;
+  const pb=$("probeBtn");
+  pb.disabled=!probeUnlocked||s.probesLeft<=0||fin;
+  pb.setAttribute("aria-pressed",String(probeMode));
+  pb.textContent=probeUnlocked?`探針で覗く（残り${s.probesLeft}回）`:`探針（標本${PROBE_UNLOCK}点で解放）`;
+  $("shelfSub").textContent=`全${FOSSILS.length}種。★が多いほど貴重で得点も高い。現場ごとに眠る化石が違います。`;
+  $("shelf").innerHTML=FOSSILS.map(f=>{
+    const n=state.collection[f.id]||0, site=siteById(f.site);
+    if(!n)return `<div class="spec unknown"><div class="glyph" aria-hidden="true">？</div>
+      <div class="nm">未発見</div><div class="meta">${site.name}・<span class="stars">${"★".repeat(f.stars)}</span></div></div>`;
+    return `<div class="spec"><div class="glyph" aria-hidden="true">${f.glyph}</div>
+      <div class="nm">${f.name} ×${n}</div>
+      <div class="meta"><span class="stars">${"★".repeat(f.stars)}</span> ${site.name}</div>
+      <div class="meta">${f.note}</div></div>`;
+  }).join("");
+  $("stats").textContent=`これまでに掘ったマス ${state.totalDigs}。探針は掘る回数を消費せずに1マスを覗けます。`;
+}
+
+function finishIfNeeded(announce){
+  const s=state.session;
+  if(!isFinished(s)||s.finished)return;
+  s.finished=true;
+  state.sessions++;
+  const score=sessionScore(s);
+  if(state.best[s.site]==null||score>state.best[s.site])state.best[s.site]=score;
+  const all=foundCount(s)===s.placed.length;
+  if(announce)$("msg").textContent=all
+    ?`全ての化石を掘り出しました。得点 ${score} 点。「新しい地層を掘る」で次へ。`
+    :`掘れる回数が尽きました。掘り出した化石は ${foundCount(s)} 点、得点 ${score} 点。`;
+}
+
+$("dig").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-cell]"); if(!btn)return;
+  const s=state.session, c=+btn.dataset.cell;
+  if(isFinished(s)||s.dug.includes(c))return;
+  if(probeMode){
+    if(s.probesLeft<=0||s.peeked.includes(c))return;
+    s.probesLeft--; s.peeked.push(c); probeMode=false;
+    $("msg").textContent=cellOwner(s,c)>=0?"探針が骨に触れた感触。ここは化石です。":"探針は岩に当たっただけでした。";
+    save(); render(); return;
+  }
+  const before=foundCount(s);
+  s.dug.push(c); state.totalDigs++;
+  const owner=cellOwner(s,c);
+  if(owner>=0&&foundCount(s)>before){
+    const f=fossilById(s.placed[owner].fossilId);
+    state.collection[f.id]=(state.collection[f.id]||0)+1;
+    $("msg").textContent=`${f.glyph} ${f.name}を掘り出しました（${"★".repeat(f.stars)}）。標本棚へ。`;
+  }else if(owner>=0){
+    $("msg").textContent="骨の一部が出ました。形の続きを読み当ててください。";
+  }else{
+    const n=neighborCount(s,c);
+    $("msg").textContent=n?`岩でした。周り8マスに化石が${n}マスあります。`:"岩でした。周りに化石はありません。";
+  }
+  finishIfNeeded(true);
+  save(); render();
+});
+$("dig").addEventListener("keydown",e=>{
+  const btn=e.target.closest("[data-cell]"); if(!btn)return;
+  const c=+btn.dataset.cell; let x=c%COLS, y=(c/COLS)|0;
+  if(e.key==="ArrowLeft")x--; else if(e.key==="ArrowRight")x++;
+  else if(e.key==="ArrowUp")y--; else if(e.key==="ArrowDown")y++;
+  else return;
+  e.preventDefault();
+  if(inGrid(x,y)){const t=document.querySelector(`[data-cell="${idx(x,y)}"]`); if(t)t.focus();}
+});
+$("sites").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-site]"); if(!btn||btn.disabled)return;
+  if(btn.dataset.site===state.session.site&&!isFinished(state.session))return;
+  state.session=newSession(btn.dataset.site); probeMode=false;
+  $("msg").textContent=`${siteById(btn.dataset.site).name}に着きました。掘れるのは${siteById(btn.dataset.site).digs}回です。`;
+  save(); render();
+});
+$("newBtn").addEventListener("click",()=>{
+  state.session=newSession(state.session.site); probeMode=false;
+  $("msg").textContent="新しい地層です。数字を頼りに形を当ててください。";
+  save(); render();
+});
+$("probeBtn").addEventListener("click",()=>{
+  probeMode=!probeMode;
+  $("msg").textContent=probeMode?"探針モード: 覗きたいマスを選んでください（掘る回数は減りません）。":"探針をしまいました。";
+  render();
+});
+$("resetBtn").addEventListener("click",e=>{
+  if(!resetArmed){resetArmed=true;e.currentTarget.classList.add("armed");
+    e.currentTarget.textContent="本当に消す（もう一度押す）";return;}
+  state=sanitizeState(null); state.session=newSession("kawara");
+  resetArmed=false; e.currentTarget.classList.remove("armed");
+  e.currentTarget.textContent="記録を消す";
+  $("msg").textContent="記録を消しました。河原から掘り直しです。";
+  save(); render();
+});
+if(state.session.dug.length&&!isFinished(state.session))
+  $("msg").textContent="掘りかけの地層を再開しました。";
+render(); save();
+}
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
