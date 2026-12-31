@@ -44,6 +44,7 @@ h1 .en{display:block;font-size:.72rem;letter-spacing:.34em;color:var(--muted);ma
 .rankbar b{font-variant-numeric:tabular-nums}
 .rankbar .rank{color:var(--ochre-deep);font-weight:700}
 
+main>*{min-width:0}
 main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
 @media(max-width:820px){main{grid-template-columns:1fr}}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);
@@ -64,7 +65,7 @@ h2{margin:0 0 6px;font-size:1.12rem;letter-spacing:.08em}
 .hud b{font-size:1.15rem}
 .msg{min-height:1.7em;margin:0 0 10px;font-weight:700;color:var(--ochre-deep)}
 
-.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .cell{aspect-ratio:1;min-height:48px;border:1px solid rgba(84,55,25,.35);border-radius:6px;
   padding:0;font-size:1.05rem;font-weight:700;color:var(--ink);position:relative;
   transition:transform .08s ease-out,opacity .15s ease-out}
@@ -74,6 +75,7 @@ h2{margin:0 0 6px;font-size:1.12rem;letter-spacing:.08em}
 .cell[data-row="0"]{background:#dcbd8a}.cell[data-row="1"]{background:#d0a96e}
 .cell[data-row="2"]{background:#c19357}.cell[data-row="3"]{background:#ad7d43}
 .cell[data-row="4"]{background:#96682f}.cell[data-row="5"]{background:#7d5525}
+.cell[data-row="6"]{background:#66431d}
 .cell.dug-rock{background:#e9dcc2;color:var(--muted);box-shadow:inset 0 2px 6px rgba(84,55,25,.25)}
 .cell.dug-bone{background:var(--bone);color:var(--rust);box-shadow:inset 0 0 0 2px var(--ochre)}
 .cell.done{background:#f6e3bd;color:var(--ochre-deep);box-shadow:inset 0 0 0 2px var(--sage)}
@@ -101,7 +103,7 @@ footer a{color:var(--ochre-deep)}
 .danger{margin-left:auto;min-height:48px;padding:8px 14px;border:1px solid var(--line);
   border-radius:var(--r-m);background:transparent;color:var(--muted)}
 .danger.armed{border-color:var(--rust);color:var(--rust);font-weight:700}
-@media(max-width:480px){.cell{min-height:40px;font-size:.95rem}.sites{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:480px){.wrap{padding:12px 8px 64px}.panel{padding:14px 12px}.grid{gap:4px}.cell{min-height:0;font-size:.95rem}.sites{grid-template-columns:1fr 1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.cell{transition:none}}
 </style>
 </head>
@@ -152,7 +154,7 @@ footer a{color:var(--ochre-deep)}
 <script>
 "use strict";
 /* ===== 純粋ロジック（Node検証対象） ===== */
-const COLS=8, ROWS=6, PER_SITE=4;
+const COLS=7, ROWS=7, PER_SITE=4;
 const SITES=[
   {id:"kawara", name:"河原の露頭", digs:18, unlock:0,  note:"掘れる18回"},
   {id:"gake",   name:"崖の地層",   digs:16, unlock:6,  note:"標本6点で解放・16回"},
